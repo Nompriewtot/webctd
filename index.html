@@ -3,63 +3,126 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Ultrasonic Dashboard</title>
+  <title>Real-time Ultrasonic Dashboard</title>
+  <!-- Chart.js สำหรับวาดกราฟเส้น -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { background-color: #f4f7f6; color: #333; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Prompt, sans-serif; }
+    body { background-color: #f0f2f5; color: #1c1e21; padding: 15px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+
+    /* Header & System Status */
+    header {
+      background: #ffffff; padding: 20px; border-radius: 12px; margin-bottom: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .header-info h1 { font-size: 20px; color: #1a73e8; }
+    .header-info p { font-size: 13px; color: #65676b; }
     
-    header { background: #007bff; color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    header h1 { font-size: 24px; margin-bottom: 5px; }
-    header p { font-size: 14px; opacity: 0.9; }
+    /* สถานะการเชื่อมต่อระบบ */
+    .system-status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background-color: #dc3545; display: inline-block; }
+    .status-dot.online { background-color: #28a745; box-shadow: 0 0 8px #28a745; }
 
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
-    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; border-left: 5px solid #007bff; }
-    .card h3 { font-size: 14px; color: #666; margin-bottom: 10px; }
-    .card .value { font-size: 28px; font-weight: bold; color: #007bff; }
+    /* แถบแจ้งเตือน (Alert Banner) */
+    .alert-banner {
+      width: 100%; padding: 12px 20px; border-radius: 8px; text-align: center;
+      font-weight: bold; font-size: 16px; margin-bottom: 15px; transition: all 0.3s ease;
+      color: white; background-color: #6c757d; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .banner-normal { background-color: #28a745; }  /* ปกติ (เขียว) */
+    .banner-warning { background-color: #ffc107; color: #333; } /* เฝ้าระวัง (เหลือง) */
+    .banner-danger { background-color: #dc3545; }   /* อันตราย (แดง) */
 
-    .table-container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow-x: auto; }
+    /* Grid Layout สำหรับการ์ดแสดงผล */
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 15px; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center; }
+    .card h3 { font-size: 14px; color: #65676b; margin-bottom: 12px; }
+
+    /* 1. ตัวเลข (Numeric Display) */
+    .numeric-display { font-size: 48px; font-weight: 800; color: #1a73e8; line-height: 1; margin-bottom: 5px; }
+    .unit { font-size: 16px; color: #8a8d91; font-weight: normal; }
+
+    /* 2. มาตรวัด (Gauge Visualization) */
+    .gauge-container { width: 100%; height: 16px; background: #e4e6eb; border-radius: 8px; overflow: hidden; margin-top: 15px; position: relative; }
+    .gauge-bar { height: 100%; width: 0%; transition: width 0.5s ease, background-color 0.5s ease; border-radius: 8px; }
+
+    /* 3. กราฟเส้น (Line Chart) */
+    .chart-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 15px; position: relative; height: 320px; }
+
+    /* ตารางข้อมูลย้อนหลัง */
+    .table-container { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; }
     .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-    button { background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 14px; transition: 0.2s; }
-    button:hover { background: #218838; }
+    button { background: #1a73e8; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1557b0; }
 
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 12px; border-bottom: 1px solid #eee; }
-    th { background-color: #f8f9fa; color: #555; }
-    tr:hover { background-color: #f1f1f1; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #f0f2f5; }
+    th { background-color: #f8f9fa; color: #65676b; }
 
     @media (max-width: 600px) {
-      body { padding: 10px; }
-      th, td { padding: 8px; font-size: 12px; }
-      .card .value { font-size: 22px; }
+      header { flex-direction: column; text-align: center; }
+      .numeric-display { font-size: 38px; }
+      .chart-container { height: 260px; }
     }
   </style>
 </head>
 <body>
 
   <div class="container">
+    <!-- Header & สถานะการเชื่อมต่อ -->
     <header>
-      <h1>ระบบแสดงผลระยะทาง Ultrasonic</h1>
-      <p>ข้อมูลเชื่อมโยงจาก ESP32 ผ่าน Google Sheets API</p>
+      <div class="header-info">
+        <h1>Ultrasonic Real-time Dashboard</h1>
+        <p>เจ้าของงาน: นายเศรษฐปัญญา โนนกลาง (6712269108)</p>
+      </div>
+      <div class="system-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="cloudStatus">Cloud Status: Connecting...</span>
+      </div>
     </header>
 
-    <!-- การ์ดแสดงผลสรุปล่าสุด -->
-    <div class="card-grid">
+    <!-- แถบแจ้งเตือน (Alert Banner) -->
+    <div class="alert-banner" id="alertBanner">
+      STATUS: INITIALIZING...
+    </div>
+
+    <!-- สรุปผลเรียลไทม์ (Numeric Display & Gauge) -->
+    <div class="dashboard-grid">
       <div class="card">
-        <h3>นักศึกษา</h3>
-        <div class="value" id="studentInfo" style="font-size: 18px;">กำลังโหลด...</div>
+        <h3>ระยะทางปัจจุบัน (Real-time)</h3>
+        <div class="numeric-display" id="numericValue">--.<span class="unit">cm</span></div>
+        <div style="font-size: 12px; color: #8a8d91; margin-top: 5px;">
+          อัปเดตล่าสุด: <span id="lastUpdated">--:--:--</span>
+        </div>
       </div>
-      <div class="card" style="border-left-color: #28a745;">
-        <h3>ระยะทางล่าสุด</h3>
-        <div class="value" id="latestDistance" style="color: #28a745;">-- cm</div>
+
+      <div class="card">
+        <h3>ระดับระยะทาง (Gauge Visualization)</h3>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #65676b;">
+          <span>0 cm</span>
+          <span>ปกติ (&gt;30)</span>
+          <span>เฝ้าระวัง (10-30)</span>
+          <span>อันตราย (&lt;10)</span>
+        </div>
+        <div class="gauge-container">
+          <div class="gauge-bar" id="gaugeBar"></div>
+        </div>
+        <p id="gaugeStatusText" style="font-size: 13px; font-weight: 600; margin-top: 10px; color: #65676b;">ระดับประเมิน: --</p>
       </div>
     </div>
 
-    <!-- ตารางแสดงรายการข้อมูล -->
+    <!-- กราฟเส้นแสดงแนวโน้มย้อนหลัง (Line Chart) -->
+    <div class="chart-container">
+      <canvas id="distanceChart"></canvas>
+    </div>
+
+    <!-- ตารางประวัติข้อมูลย้อนหลัง -->
     <div class="table-container">
       <div class="table-header">
-        <h2>ประวัติข้อมูล 20 รายการล่าสุด</h2>
-        <button onclick="fetchData()">🔄 รีเฟรชข้อมูล</button>
+        <h3 style="font-size: 16px; color: #1c1e21;">ประวัติข้อมูลย้อนหลัง (10-20 รายการล่าสุด)</h3>
+        <button onclick="fetchData()">🔄 ดึงข้อมูลสด</button>
       </div>
       <table>
         <thead>
@@ -71,28 +134,113 @@
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="4" style="text-align:center;">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
+          <tr><td colspan="4" style="text-align:center;">กำลังเชื่อมต่อเซิร์ฟเวอร์...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <script>
-    // ⚠️ นำ Web app URL ที่ได้จาก Google Apps Script มาวางตรงนี้
+    // ⚠️ นำ Web app URL ของคุณมาวางแทนที่ตรงนี้
     const API_URL = "https://script.google.com/macros/s/AKfycbxdCjGCTDMHN-urh6YSHb4PrY_gu5NsGPkBmW1tdt-n8msBKFElRAshgFlYyKw4gB5l/exec";
 
+    let chartInstance = null;
+
+    // ฟังก์ชันเริ่มสร้างกราฟ Chart.js
+    function initChart() {
+      const ctx = document.getElementById('distanceChart').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'ระยะทาง (cm)',
+            data: [],
+            borderColor: '#1a73e8',
+            backgroundColor: 'rgba(26, 115, 232, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'ระยะทาง (cm)' } },
+            x: { title: { display: true, text: 'เวลา (Timestamp)' } }
+          }
+        }
+      });
+    }
+
+    // ฟังก์ชันอัปเดตกราฟเส้น
+    function updateChart(data) {
+      if (!chartInstance) return;
+      // กลับด้านอาร์เรย์ให้เวลาน้อยไปหามือปัจจุบัน (ซ้ายไปขวา)
+      const reversedData = [...data].reverse();
+      
+      chartInstance.data.labels = reversedData.map(item => item.timestamp.split(' ')[1] || item.timestamp);
+      chartInstance.data.datasets[0].data = reversedData.map(item => item.distance);
+      chartInstance.update();
+    }
+
+    // ฟังก์ชันดึงและประมวลผลข้อมูล
     async function fetchData() {
+      const statusDot = document.getElementById('statusDot');
+      const cloudStatus = document.getElementById('cloudStatus');
+      const alertBanner = document.getElementById('alertBanner');
+      const numericValue = document.getElementById('numericValue');
+      const gaugeBar = document.getElementById('gaugeBar');
+      const gaugeStatusText = document.getElementById('gaugeStatusText');
+      const lastUpdated = document.getElementById('lastUpdated');
       const tableBody = document.getElementById('tableBody');
+
       try {
         const response = await fetch(API_URL);
         const data = await response.json();
 
         if (data.length > 0) {
-          // อัปเดตการ์ดสรุปข้อมูลรายการล่าสุด
-          document.getElementById('studentInfo').innerText = `${data[0].studentName}\n(${data[0].studentId})`;
-          document.getElementById('latestDistance').innerText = `${data[0].distance} cm`;
+          // 1. สถานะระบบ
+          statusDot.className = 'status-dot online';
+          cloudStatus.innerText = 'Cloud Status: Connected';
 
-          // เคลียร์ตารางและวนลูปสร้าง Row ใหม่
+          const latest = data[0];
+          const dist = parseFloat(latest.distance);
+
+          // 2. ตัวเลขเรียลไทม์ (Numeric Display)
+          numericValue.innerHTML = `${dist.toFixed(1)} <span class="unit">cm</span>`;
+          lastUpdated.innerText = latest.timestamp.split(' ')[1] || latest.timestamp;
+
+          // 3. มาตรวัด (Gauge) & แถบแจ้งเตือน (Alert Banner)
+          let percent = Math.min(Math.max((dist / 100) * 100, 5), 100); // แปลงเป็น % (สูงสุด 100cm)
+          gaugeBar.style.width = `${percent}%`;
+
+          // เงื่อนไขเปลี่ยนสีระบบ (เขียว: >30cm, เหลือง: 10-30cm, แดง: <10cm)
+          if (dist < 10) {
+            alertBanner.className = 'alert-banner banner-danger';
+            alertBanner.innerText = 'STATUS: DANGER! (วัตถุอยู่ใกล้เกินไป)';
+            gaugeBar.style.backgroundColor = '#dc3545';
+            gaugeStatusText.innerText = 'ระดับประเมิน: อันตราย';
+            gaugeStatusText.style.color = '#dc3545';
+          } else if (dist <= 30) {
+            alertBanner.className = 'alert-banner banner-warning';
+            alertBanner.innerText = 'STATUS: WARNING (เฝ้าระวัง)';
+            gaugeBar.style.backgroundColor = '#ffc107';
+            gaugeStatusText.innerText = 'ระดับประเมิน: เฝ้าระวัง';
+            gaugeStatusText.style.color = '#d39e00';
+          } else {
+            alertBanner.className = 'alert-banner banner-normal';
+            alertBanner.innerText = 'STATUS: NORMAL (ปกติ)';
+            gaugeBar.style.backgroundColor = '#28a745';
+            gaugeStatusText.innerText = 'ระดับประเมิน: ปกติ';
+            gaugeStatusText.style.color = '#28a745';
+          }
+
+          // 4. กราฟเส้น (Line Chart)
+          updateChart(data);
+
+          // 5. วนลูปสร้างตาราง
           tableBody.innerHTML = '';
           data.forEach(item => {
             const row = document.createElement('tr');
@@ -100,25 +248,30 @@
               <td>${item.timestamp}</td>
               <td>${item.studentName}</td>
               <td>${item.studentId}</td>
-              <td><b>${item.distance}</b></td>
+              <td><b>${item.distance} cm</b></td>
             `;
             tableBody.appendChild(row);
           });
-        } else {
-          tableBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">ยังไม่มีข้อมูลในระบบ</td></tr>';
         }
       } catch (error) {
         console.error('Error fetching data:', error);
-        tableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">เกิดข้อผิดพลาดในการดึงข้อมูล</td></tr>';
+        statusDot.className = 'status-dot';
+        cloudStatus.innerText = 'Cloud Status: Disconnected';
+        alertBanner.className = 'alert-banner';
+        alertBanner.style.backgroundColor = '#6c757d';
+        alertBanner.innerText = 'STATUS: CONNECTION ERROR';
       }
     }
 
-    // เรียกดึงข้อมูลทันทีเมื่อเปิดหน้าเว็บ
-    fetchData();
-
-    // ดึงข้อมูลใหม่อัตโนมัติทุกๆ 10 วินาที
-    setInterval(fetchData, 10000);
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    window.onload = () => {
+      initChart();
+      fetchData();
+      setInterval(fetchData, 5000); // อัปเดตข้อมูลอัตโนมัติทุกๆ 5 วินาที
+    };
   </script>
+</body>
+</html>
 
 </body>
 </html>
