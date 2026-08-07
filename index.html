@@ -8,15 +8,22 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Prompt, sans-serif; }
-    body { background-color: #f0f2f5; color: #1c1e21; padding: 15px; }
-    .container { max-width: 1000px; margin: 0 auto; }
+    body { background-color: #f0f2f5; color: #1c1e21; padding: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+    .container { max-width: 1000px; margin: 0 auto; width: 100%; flex: 1; }
 
-    /* Header & System Status */
+    /* Header & โลโก้คณะ */
     header {
       background: #ffffff; padding: 20px; border-radius: 12px; margin-bottom: 15px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between;
-      align-items: center; flex-wrap: wrap; gap: 10px;
+      align-items: center; flex-wrap: wrap; gap: 15px;
     }
+    .header-brand { display: flex; align-items: center; gap: 15px; }
+    
+    /* โลโก้คณะศิลปศาสตร์และวิทยาศาสตร์ */
+    .faculty-logo {
+      height: 60px; width: auto; object-fit: contain;
+    }
+    
     .header-info h1 { font-size: 20px; color: #1a73e8; }
     .header-info p { font-size: 13px; color: #65676b; }
     
@@ -48,11 +55,17 @@
     .gauge-container { width: 100%; height: 16px; background: #e4e6eb; border-radius: 8px; overflow: hidden; margin-top: 15px; position: relative; }
     .gauge-bar { height: 100%; width: 0%; transition: width 0.5s ease, background-color 0.5s ease; border-radius: 8px; }
 
-    /* 3. กราฟเส้น (Line Chart) */
+    /* 3. ข้อมูลอุปกรณ์ที่ใช้งาน (System Info Card) */
+    .info-list { text-align: left; font-size: 13px; color: #4b4c4f; }
+    .info-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e4e6eb; }
+    .info-item:last-child { border-bottom: none; }
+    .info-label { font-weight: 600; color: #1c1e21; }
+
+    /* 4. กราฟเส้น (Line Chart) */
     .chart-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 15px; position: relative; height: 320px; }
 
     /* ตารางข้อมูลย้อนหลัง */
-    .table-container { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; }
+    .table-container { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; margin-bottom: 20px; }
     .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
     button { background: #1a73e8; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
     button:hover { background: #1557b0; }
@@ -61,8 +74,18 @@
     th, td { padding: 10px 12px; border-bottom: 1px solid #f0f2f5; }
     th { background-color: #f8f9fa; color: #65676b; }
 
+    /* ส่วนท้าย (Footer) */
+    footer {
+      background: #ffffff; padding: 20px; border-radius: 12px; text-align: center;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.04); margin-top: auto; font-size: 13px; color: #65676b;
+    }
+    footer a { color: #1a73e8; text-decoration: none; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
+    .footer-content { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+
     @media (max-width: 600px) {
       header { flex-direction: column; text-align: center; }
+      .header-brand { flex-direction: column; }
       .numeric-display { font-size: 38px; }
       .chart-container { height: 260px; }
     }
@@ -71,11 +94,15 @@
 <body>
 
   <div class="container">
-    <!-- Header & สถานะการเชื่อมต่อ -->
+    <!-- Header พร้อมภาพโลโก้คณะศิลปศาสตร์และวิทยาศาสตร์ -->
     <header>
-      <div class="header-info">
-        <h1>Ultrasonic Real-time Dashboard</h1>
-        <p>เจ้าของงาน: นายเศรษฐปัญญา โนนกลาง (6712269108)</p>
+      <div class="header-brand">
+        <!-- ⚠️ เปลี่ยน src เป็นพาธรูปภาพโลโก้ของคุณ เช่น "images/faculty_logo.png" -->
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6TT28TQgAGclsur5oSPXkCcPe2yGHEevGlRvGDyyyMiXi6B6zxSL8ynPL&s=10" alt="โลโก้คณะศิลปศาสตร์และวิทยาศาสตร์" class="faculty-logo" id="facultyLogo">
+        <div class="header-info">
+          <h1>Ultrasonic Real-time Dashboard</h1>
+          <p>คณะศิลปศาสตร์และวิทยาศาสตร์</p>
+        </div>
       </div>
       <div class="system-status">
         <span class="status-dot" id="statusDot"></span>
@@ -88,8 +115,9 @@
       STATUS: INITIALIZING...
     </div>
 
-    <!-- สรุปผลเรียลไทม์ (Numeric Display & Gauge) -->
+    <!-- สรุปผลเรียลไทม์ และข้อมูลอุปกรณ์ที่ใช้งาน -->
     <div class="dashboard-grid">
+      <!-- 1. ตัวเลขเรียลไทม์ -->
       <div class="card">
         <h3>ระยะทางปัจจุบัน (Real-time)</h3>
         <div class="numeric-display" id="numericValue">--.<span class="unit">cm</span></div>
@@ -98,9 +126,10 @@
         </div>
       </div>
 
+      <!-- 2. มาตรวัด (Gauge) -->
       <div class="card">
         <h3>ระดับระยะทาง (Gauge Visualization)</h3>
-        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #65676b;">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: #65676b;">
           <span>0 cm</span>
           <span>ปกติ (&gt;30)</span>
           <span>เฝ้าระวัง (10-30)</span>
@@ -110,6 +139,33 @@
           <div class="gauge-bar" id="gaugeBar"></div>
         </div>
         <p id="gaugeStatusText" style="font-size: 13px; font-weight: 600; margin-top: 10px; color: #65676b;">ระดับประเมิน: --</p>
+      </div>
+
+      <!-- 3. ข้อมูลอุปกรณ์ที่ใช้งาน (System Info) -->
+      <div class="card">
+        <h3>ข้อมูลอุปกรณ์ที่ใช้งาน (System Info)</h3>
+        <div class="info-list">
+          <div class="info-item">
+            <span class="info-label">ไมโครคอนโทรลเลอร์:</span>
+            <span>ESP32 Development Board</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">เซนเซอร์:</span>
+            <span>HC-SR04 Ultrasonic</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">หน้าจอแสดงผล:</span>
+            <span>LCD 16x2 (I2C)</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">การเชื่อมต่อ:</span>
+            <span>WiFi + WiFiManager</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">ระบบคลาวด์:</span>
+            <span>Google Sheets Web App API</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -138,6 +194,21 @@
         </tbody>
       </table>
     </div>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer>
+      <div class="footer-content">
+        <p><b>ผู้พัฒนา:</b> นายเศรษฐปัญญา โนนกลาง (รหัสนักศึกษา: 6712269108)</p>
+        <p><b>สาขาวิชา:</b> เทคโนโลยีคอมพิวเตอร์และดิจิทัล | คณะศิลปศาสตร์และวิทยาศาสตร์</p>
+        <p>
+          🔗 <b>GitHub Repository:</b> 
+          <!-- ⚠️ เปลี่ยนลิงก์ URL ด้านล่างเป็นลิงก์ GitHub ของคุณ -->
+          <a href="https://https://github.com/Nompriewtot/webctd" target="_blank" rel="noopener">
+            github.com/your-username/esp32-ultrasonic-dashboard
+          </a>
+        </p>
+      </div>
+    </footer>
   </div>
 
   <script>
@@ -177,7 +248,6 @@
     // ฟังก์ชันอัปเดตกราฟเส้น
     function updateChart(data) {
       if (!chartInstance) return;
-      // กลับด้านอาร์เรย์ให้เวลาน้อยไปหามือปัจจุบัน (ซ้ายไปขวา)
       const reversedData = [...data].reverse();
       
       chartInstance.data.labels = reversedData.map(item => item.timestamp.split(' ')[1] || item.timestamp);
@@ -201,22 +271,18 @@
         const data = await response.json();
 
         if (data.length > 0) {
-          // 1. สถานะระบบ
           statusDot.className = 'status-dot online';
           cloudStatus.innerText = 'Cloud Status: Connected';
 
           const latest = data[0];
           const dist = parseFloat(latest.distance);
 
-          // 2. ตัวเลขเรียลไทม์ (Numeric Display)
           numericValue.innerHTML = `${dist.toFixed(1)} <span class="unit">cm</span>`;
           lastUpdated.innerText = latest.timestamp.split(' ')[1] || latest.timestamp;
 
-          // 3. มาตรวัด (Gauge) & แถบแจ้งเตือน (Alert Banner)
-          let percent = Math.min(Math.max((dist / 100) * 100, 5), 100); // แปลงเป็น % (สูงสุด 100cm)
+          let percent = Math.min(Math.max((dist / 100) * 100, 5), 100);
           gaugeBar.style.width = `${percent}%`;
 
-          // เงื่อนไขเปลี่ยนสีระบบ (เขียว: >30cm, เหลือง: 10-30cm, แดง: <10cm)
           if (dist < 10) {
             alertBanner.className = 'alert-banner banner-danger';
             alertBanner.innerText = 'STATUS: DANGER! (วัตถุอยู่ใกล้เกินไป)';
@@ -237,10 +303,8 @@
             gaugeStatusText.style.color = '#28a745';
           }
 
-          // 4. กราฟเส้น (Line Chart)
           updateChart(data);
 
-          // 5. วนลูปสร้างตาราง
           tableBody.innerHTML = '';
           data.forEach(item => {
             const row = document.createElement('tr');
@@ -263,15 +327,11 @@
       }
     }
 
-    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
     window.onload = () => {
       initChart();
       fetchData();
-      setInterval(fetchData, 5000); // อัปเดตข้อมูลอัตโนมัติทุกๆ 5 วินาที
+      setInterval(fetchData, 5000);
     };
   </script>
-</body>
-</html>
-
 </body>
 </html>
